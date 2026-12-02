@@ -184,7 +184,7 @@
             <p class="intro">Thử sức với các tình huống ERD về Bệnh viện và Nhà xuất bản. Chọn đáp án, tích điểm và xem giải thích ngay sau mỗi câu.</p>
             <div class="tag-row"><span class="tag">✚ Cardinality</span><span class="tag">◇ Relationship</span><span class="tag">⌑ Keys & attributes</span></div>
             <button class="primary-btn" id="start-btn">Bắt đầu thử thách <span aria-hidden="true">→</span></button>
-            <p class="tiny-note">Gồm 30 câu ERD có đáp án, 204 câu luyện tập, 40 câu Study Guide và 116 câu SQL đã chuyển sang tiếng Anh. Đáp án cho câu PDF đã được suy luận; câu mơ hồ hoặc lỗi lựa chọn sẽ không tự động chấm.</p>
+            <p class="tiny-note">Ngân hàng gồm 390 câu. Mỗi lượt thi chọn ngẫu nhiên 40 câu, không lặp trong cùng lượt.</p>
           </div>
           <div>
             <div class="preview" aria-label="Xem trước một câu hỏi">
@@ -211,7 +211,7 @@
         <div class="quiz-wrap">
           <div class="quiz-meta">
             <div>
-              <div class="progress-copy"><span id="question-count">Câu 1 / 390</span><span id="streak-label">✦ Chuỗi đúng: 0</span></div>
+              <div class="progress-copy"><span id="question-count">Câu 1 / 40</span><span id="streak-label">✦ Chuỗi đúng: 0</span></div>
               <div class="progress-track" aria-label="Tiến độ"><div class="progress-fill" id="progress-fill"></div></div>
             </div>
             <div class="score-chip"><span>Điểm</span><strong id="score-label">0</strong></div>
@@ -479,7 +479,7 @@
 
     const questions = featuredQuestions.concat(window.sourceQuestions || []);
     document.getElementById('total-question-count').textContent = questions.length;
-    document.getElementById('question-count').textContent = `Câu 1 / ${questions.length}`;
+    document.getElementById('question-count').textContent = 'Câu 1 / 40';
     const screens = [...document.querySelectorAll('.screen')];
     const startBtn = document.getElementById('start-btn');
     const replayBtn = document.getElementById('replay-btn');
@@ -488,9 +488,8 @@
     const feedbackEl = document.getElementById('feedback');
     const nextBtn = document.getElementById('next-btn');
     const timerChip = document.getElementById('timer-chip');
-    let current = 0, score = 0, streak = 0, bestStreak = 0, correctCount = 0;
+    let current = 0, score = 0, streak = 0, bestStreak = 0, correctCount = 0, scoredQuestionCount = 0;
     let timeLeft = 20, timer = null, locked = false;
-    const scoredQuestionCount = questions.filter(q => Number.isInteger(q.answer)).length;
     const chosen = [];
     let quizQuestions = [];
 
@@ -510,7 +509,8 @@
     function startQuiz() {
       clearInterval(timer);
       current = 0; score = 0; streak = 0; bestStreak = 0; correctCount = 0; chosen.length = 0;
-      quizQuestions = shuffleQuestions(questions);
+      quizQuestions = shuffleQuestions(questions).slice(0, 40);
+      scoredQuestionCount = quizQuestions.filter(q => Number.isInteger(q.answer)).length;
       document.getElementById('score-label').textContent = '0';
       showScreen('quiz-screen');
       renderQuestion();
@@ -520,9 +520,9 @@
       locked = false;
       timeLeft = 20;
       const q = quizQuestions[current];
-      document.getElementById('question-count').textContent = `Câu ${current + 1} / ${questions.length}`;
+      document.getElementById('question-count').textContent = `Câu ${current + 1} / ${quizQuestions.length}`;
       document.getElementById('streak-label').textContent = `✦ Chuỗi đúng: ${streak}`;
-      document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+      document.getElementById('progress-fill').style.width = `${(current / quizQuestions.length) * 100}%`;
       document.getElementById('topic-label').textContent = q.topic;
       questionEl.textContent = q.question;
       const figure = document.getElementById('question-figure');
@@ -605,11 +605,11 @@
       document.getElementById('score-label').textContent = score.toLocaleString('vi-VN');
       document.getElementById('streak-label').textContent = '✦ Chuỗi đúng: ' + streak;
       nextBtn.disabled = false;
-      nextBtn.textContent = current === questions.length - 1 ? 'Xem kết quả →' : 'Câu tiếp theo →';
+      nextBtn.textContent = current === quizQuestions.length - 1 ? 'Xem kết quả →' : 'Câu tiếp theo →';
     }
     function nextQuestion() {
       if (!locked) return;
-      if (current < questions.length - 1) {
+      if (current < quizQuestions.length - 1) {
         current += 1;
         renderQuestion();
       } else showResults();
@@ -617,15 +617,15 @@
     function showResults() {
       clearInterval(timer);
       document.getElementById('progress-fill').style.width = '100%';
-      const accuracy = Math.round((correctCount / scoredQuestionCount) * 100);
+      const accuracy = scoredQuestionCount ? Math.round((correctCount / scoredQuestionCount) * 100) : 0;
       const ungradedAnswered = quizQuestions.reduce((sum, q, i) => sum + (q.answer == null && chosen[i] != null && chosen[i] >= 0 ? 1 : 0), 0);
       document.getElementById('final-score').textContent = score.toLocaleString('vi-VN');
       document.getElementById('final-accuracy').textContent = accuracy + '%';
       document.getElementById('final-accuracy').nextElementSibling.textContent = 'đúng trong ' + scoredQuestionCount + ' câu có đáp án';
       document.getElementById('final-streak').textContent = bestStreak;
-      document.getElementById('review-caption').textContent = correctCount + '/' + scoredQuestionCount + ' câu được chấm đúng · ' + ungradedAnswered + '/' + (questions.length - scoredQuestionCount) + ' câu PDF đã làm, không chấm';
+      document.getElementById('review-caption').textContent = correctCount + '/' + scoredQuestionCount + ' câu được chấm đúng · ' + ungradedAnswered + '/' + (quizQuestions.length - scoredQuestionCount) + ' câu chưa có đáp án để chấm';
       document.getElementById('result-title').textContent = accuracy === 100 ? 'Quá đỉnh!' : accuracy >= 70 ? 'Làm tốt lắm!' : accuracy >= 40 ? 'Đang lên trình!' : 'Thử thêm một lượt nhé!';
-      document.getElementById('result-caption').textContent = 'Bạn đã hoàn thành ' + questions.length + ' câu: ' + scoredQuestionCount + ' câu có đáp án để chấm điểm và ' + (questions.length - scoredQuestionCount) + ' câu gốc được lưu để tự ôn tập.';
+      document.getElementById('result-caption').textContent = 'Bạn đã hoàn thành 40 câu ngẫu nhiên: ' + scoredQuestionCount + ' câu có đáp án để chấm điểm và ' + (quizQuestions.length - scoredQuestionCount) + ' câu chưa có đáp án lưu.';
       document.getElementById('trophy').textContent = accuracy >= 70 ? '🏆' : accuracy >= 40 ? '🚀' : '🧠';
       const list = document.getElementById('review-list');
       list.replaceChildren();
