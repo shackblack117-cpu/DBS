@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17143b">
+  <title>DBS Quest — ERD Challenge</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7f5ff;
+      --muted: #b7b2d4;
+      --purple: #8e6bff;
+      --purple-light: #b9a7ff;
+      --panel: rgba(32, 28, 72, .88);
+      --line: rgba(255, 255, 255, .12);
+      --good: #21c997;
+      --bad: #ff607d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 14% 4%, rgba(119, 82, 255, .32), transparent 34rem),
+        radial-gradient(ellipse at 94% 84%, rgba(18, 177, 200, .16), transparent 33rem),
+        #11102c;
+    }
+    button { color: inherit; font: inherit; }
+    .shell { width: min(1120px, calc(100% - 36px)); margin: auto; padding: 24px 0 38px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+    .brand { display: flex; gap: 12px; align-items: center; font-weight: 850; letter-spacing: .08em; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: linear-gradient(145deg, #ad88ff, #7055ff); box-shadow: 0 8px 24px #7857ff55; font-size: 21px; }
+    .brand small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .18em; margin-top: 2px; }
+    .top-note { color: #d3cff0; font-size: 13px; font-weight: 650; }
+    .screen { display: none; }
+    .screen.active { display: block; animation: rise .42s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Landing */
+    .hero { display: grid; grid-template-columns: 1.12fr .88fr; gap: 26px; align-items: stretch; }
+    .hero-copy { padding: 45px 10px 30px 4px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #d9d0ff; background: #8d6aff26; border: 1px solid #ad92ff42; border-radius: 999px; padding: 9px 14px; font-size: 12px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; }
+    h1 { font-size: clamp(42px, 6vw, 72px); line-height: .99; letter-spacing: -.055em; margin: 22px 0 18px; max-width: 650px; }
+    h1 span { color: #b9a5ff; }
+    .intro { color: #c4bfdc; max-width: 570px; font-size: 17px; line-height: 1.7; margin: 0 0 24px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 30px; }
+    .tag { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; color: #d4d0e8; font-size: 12px; background: #ffffff08; }
+    .primary-btn { border: 0; border-radius: 15px; padding: 16px 23px; background: linear-gradient(105deg, #a783ff, #7259ff); box-shadow: 0 10px 30px #765aff55; color: white; font-size: 16px; font-weight: 850; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 34px #765aff77; }
+    .tiny-note { color: #8f89b1; font-size: 11px; line-height: 1.5; max-width: 450px; margin: 18px 0 0; }
+    .preview { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px; overflow: hidden; border: 1px solid #ffffff1c; border-radius: 28px; padding: 25px; background: linear-gradient(150deg, rgba(47, 39, 105, .96), rgba(27, 29, 78, .96)); box-shadow: 0 28px 90px #08091c66; }
+    .preview::before, .preview::after { position: absolute; content: ""; border-radius: 50%; pointer-events: none; }
+    .preview::before { width: 290px; height: 290px; top: -100px; right: -90px; background: radial-gradient(circle, #a47eff55, transparent 68%); }
+    .preview::after { width: 210px; height: 210px; bottom: -90px; left: -70px; background: radial-gradient(circle, #45d5d033, transparent 70%); }
+    .preview-head, .preview-body, .preview-foot { position: relative; z-index: 1; }
+    .preview-head { display: flex; align-items: center; justify-content: space-between; color: #d7d1f2; font-size: 12px; font-weight: 750; }
+    .live-pill { color: #96f5d7; background: #21c9971c; border: 1px solid #21c99740; border-radius: 99px; padding: 7px 10px; font-size: 10px; letter-spacing: .08em; }
+    .mini-question { margin: 33px 0 19px; font-size: 22px; line-height: 1.35; font-weight: 800; letter-spacing: -.025em; }
+    .mini-option { display: flex; align-items: center; gap: 11px; padding: 12px 13px; margin: 8px 0; border: 1px solid #ffffff18; border-radius: 13px; background: #ffffff0b; color: #e3e0f2; font-size: 12px; }
+    .mini-option b { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 8px; background: #8b68ff; color: white; font-size: 11px; }
+    .mini-option.correct { border-color: #35d6a288; background: #21c9971c; }
+    .mini-option.correct b { background: #21c997; }
+    .preview-foot { display: flex; justify-content: space-between; color: #aaa4ce; font-size: 11px; margin-top: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+    .stat { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff08; }
+    .stat strong { display: block; font-size: 22px; letter-spacing: -.03em; }
+    .stat span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+    /* Quiz */
+    .quiz-wrap { max-width: 970px; margin: 0 auto; }
+    .quiz-meta { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; margin: 0 0 14px; }
+    .progress-copy { display: flex; justify-content: space-between; align-items: center; color: #d5d0ec; font-size: 13px; font-weight: 700; margin-bottom: 9px; }
+    .progress-track { height: 9px; border-radius: 99px; overflow: hidden; background: #ffffff17; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #a882ff, #52dbd1); transition: width .35s ease; }
+    .score-chip, .timer-chip { min-width: 98px; text-align: center; border: 1px solid var(--line); background: #ffffff09; border-radius: 14px; padding: 10px 12px; }
+    .score-chip span, .timer-chip span { display: block; color: #a9a3c9; font-size: 9px; letter-spacing: .1em; font-weight: 800; text-transform: uppercase; }
+    .score-chip strong, .timer-chip strong { display: block; margin-top: 3px; font-size: 17px; }
+    .timer-chip.warning { border-color: #ff607d88; color: #ff8da2; animation: pulse .65s infinite alternate; }
+    @keyframes pulse { to { transform: scale(1.04); } }
+    .question-card { border: 1px solid #ffffff1b; background: linear-gradient(145deg, rgba(40, 35, 89, .96), rgba(26, 26, 64, .98)); border-radius: 25px; padding: clamp(21px, 4vw, 38px); box-shadow: 0 24px 75px #08091c66; }
+    .q-label { color: #b7a2ff; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; font-weight: 850; }
+    .question-card h2 { font-size: clamp(22px, 3vw, 34px); letter-spacing: -.035em; line-height: 1.27; margin: 14px 0 26px; }
+    .question-figure { margin: -8px 0 24px; }
+    .question-figure img { display: block; width: min(100%, 760px); max-height: 360px; object-fit: contain; margin: 0 auto; border-radius: 12px; background: #fff; }
+    .question-figure figcaption { margin-top: 8px; color: #a9a3c9; font-size: 11px; text-align: center; }
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .answer { position: relative; display: flex; align-items: flex-start; gap: 13px; width: 100%; min-height: 78px; padding: 17px 18px; border: 1px solid #ffffff1c; border-radius: 17px; background: #ffffff09; text-align: left; cursor: pointer; transition: transform .15s, background .15s, border-color .15s; }
+    .answer:hover:not(:disabled) { transform: translateY(-2px); background: #ffffff13; border-color: #b49dff88; }
+    .answer .letter { display: grid; flex: 0 0 30px; height: 30px; place-items: center; border-radius: 9px; background: #8c69ff; font-size: 13px; font-weight: 900; }
+    .answer:nth-child(2) .letter { background: #ff9f43; color: #2d1d0a; }
+    .answer:nth-child(3) .letter { background: #33b7dc; color: #062633; }
+    .answer:nth-child(4) .letter { background: #2aca9b; color: #042a20; }
+    .answer .answer-text { flex: 1; padding-top: 3px; color: #eeecf8; font-size: 15px; line-height: 1.45; }
+    .answer:disabled { cursor: default; }
+    .answer.correct { border-color: #29d6a0; background: #21c99724; box-shadow: inset 0 0 0 1px #21c99733; }
+    .answer.incorrect { border-color: #ff607d; background: #ff607d22; }
+    .answer.dim { opacity: .5; }
+    .feedback { display: none; gap: 13px; align-items: flex-start; margin-top: 18px; padding: 15px 17px; border-radius: 15px; background: #ffffff0a; border: 1px solid var(--line); }
+    .feedback.show { display: flex; animation: rise .25s ease both; }
+    .feedback-icon { font-size: 21px; }
+    .feedback strong { display: block; margin-bottom: 4px; }
+    .feedback p { margin: 0; color: #c4bfdc; font-size: 13px; line-height: 1.55; }
+    .feedback.good strong { color: #6ce6bd; }
+    .feedback.bad strong { color: #ff8da2; }
+    .feedback.neutral strong { color: #c6b7ff; }
+    .answer.selected { border-color: #b49dff; background: #8d6aff30; }
+    .quiz-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; }
+    .key-hint { color: #9690b8; font-size: 11px; }
+    .next-btn { border: 0; border-radius: 13px; padding: 13px 20px; background: #f8f6ff; color: #28234d; font-weight: 850; cursor: pointer; }
+    .next-btn:disabled { opacity: .42; cursor: not-allowed; }
+
+    /* Results */
+    .result-card { max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 50px); border: 1px solid #ffffff1c; border-radius: 28px; background: linear-gradient(150deg, rgba(45, 39, 99, .98), rgba(24, 27, 69, .98)); box-shadow: 0 24px 75px #08091c66; }
+    .result-top { text-align: center; }
+    .trophy { display: grid; place-items: center; width: 82px; height: 82px; margin: 0 auto 16px; border-radius: 27px; background: linear-gradient(145deg, #ffc85c, #ff8f51); box-shadow: 0 15px 40px #ff9c4c40; font-size: 41px; }
+    .result-top h2 { font-size: clamp(32px, 5vw, 49px); margin: 6px 0 8px; letter-spacing: -.05em; }
+    .result-top p { color: #c2bddb; margin: 0; }
+    .result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0; }
+    .result-stat { text-align: center; padding: 17px 10px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff08; }
+    .result-stat b { display: block; font-size: 24px; }
+    .result-stat span { display: block; color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .review-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }
+    .review-head h3 { margin: 0; font-size: 18px; }
+    .review-head span { color: var(--muted); font-size: 11px; }
+    .review-list { display: grid; gap: 9px; max-height: 380px; overflow: auto; padding-right: 3px; }
+    .review-item { padding: 13px 15px; border: 1px solid #ffffff14; border-radius: 13px; background: #ffffff07; }
+    .review-item .review-q { font-size: 13px; line-height: 1.45; font-weight: 750; }
+    .review-item .review-a { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #aaa5c9; }
+    .review-item .review-a b { color: #7de6c2; }
+    .result-actions { display: flex; justify-content: center; margin-top: 24px; }
+    .source-note { text-align: center; color: #817b9f; font-size: 10px; line-height: 1.5; margin: 22px auto 0; max-width: 750px; }
+    .foot { text-align: center; color: #746f93; font-size: 10px; margin-top: 30px; }
+    @media (max-width: 780px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-copy { padding: 14px 2px 0; }
+      .preview { min-height: 390px; }
+      .topbar { margin-bottom: 18px; }
+      .quiz-meta { grid-template-columns: 1fr auto; }
+      .score-chip { display: none; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1120px); padding-top: 13px; }
+      .top-note { font-size: 11px; }
+      h1 { font-size: 45px; }
+      .intro { font-size: 15px; }
+      .stats { gap: 8px; }
+      .stat { padding: 12px 10px; }
+      .stat strong { font-size: 18px; }
+      .preview { padding: 20px; min-height: 370px; }
+      .quiz-meta { gap: 8px; }
+      .timer-chip { min-width: 72px; padding: 8px; }
+      .answers { grid-template-columns: 1fr; gap: 9px; }
+      .answer { min-height: 64px; padding: 13px 14px; }
+      .question-card { border-radius: 20px; }
+      .quiz-bottom { align-items: flex-end; }
+      .key-hint { max-width: 180px; line-height: 1.45; }
+      .result-stats { gap: 7px; }
+      .result-stat { padding: 13px 7px; }
+      .result-stat b { font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><span>DBS QUEST<small>DATABASE SYSTEMS</small></span></div>
+      <div class="top-note">Học nhanh · Chơi vui · Nhớ lâu</div>
+    </header>
+
+    <main>
+      <section class="screen active" id="home-screen" aria-labelledby="hero-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">✧ ERD CHALLENGE · 01</div>
+            <h1 id="hero-title">Sẵn sàng<br><span>vào database?</span></h1>
+            <p class="intro">Thử sức với các tình huống ERD về Bệnh viện và Nhà xuất bản. Chọn đáp án, tích điểm và xem giải thích ngay sau mỗi câu.</p>
+            <div class="tag-row"><span class="tag">✚ Cardinality</span><span class="tag">◇ Relationship</span><span class="tag">⌑ Keys & attributes</span></div>
+            <button class="primary-btn" id="start-btn">Bắt đầu thử thách <span aria-hidden="true">→</span></button>
+            <p class="tiny-note">Gồm 30 câu ERD có đáp án, 204 câu luyện tập, 40 câu Study Guide và 116 câu SQL đã chuyển sang tiếng Anh. Câu lấy từ PDF không có đáp án kèm theo nên được lưu để ôn tập, không tự động chấm.</p>
+          </div>
+          <div>
+            <div class="preview" aria-label="Xem trước một câu hỏi">
+              <div class="preview-head"><span>⚡ CÂU HỎI MẪU</span><span class="live-pill">● READY TO PLAY</span></div>
+              <div class="preview-body">
+                <div class="mini-question">Một bệnh nhân đã nhập viện phải có bao nhiêu bác sĩ tiếp nhận?</div>
+                <div class="mini-option"><b>A</b> Không cần bác sĩ tiếp nhận</div>
+                <div class="mini-option correct"><b>B</b> Chính xác một bác sĩ</div>
+                <div class="mini-option"><b>C</b> Tối thiểu hai bác sĩ</div>
+                <div class="mini-option"><b>D</b> Không giới hạn số bác sĩ</div>
+              </div>
+              <div class="preview-foot"><span>ERD · HOSPITAL</span><span>+1000 XP ✨</span></div>
+            </div>
+            <div class="stats">
+              <div class="stat"><strong id="total-question-count">390</strong><span>câu hỏi</span></div>
+              <div class="stat"><strong>20s</strong><span>mỗi câu</span></div>
+              <div class="stat"><strong>∞</strong><span>chơi lại</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="quiz-screen" aria-label="Phần thi trắc nghiệm">
+        <div class="quiz-wrap">
+          <div class="quiz-meta">
+            <div>
+              <div class="progress-copy"><span id="question-count">Câu 1 / 390</span><span id="streak-label">✦ Chuỗi đúng: 0</span></div>
+              <div class="progress-track" aria-label="Tiến độ"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+            <div class="score-chip"><span>Điểm</span><strong id="score-label">0</strong></div>
+            <div class="timer-chip" id="timer-chip"><span>Thời gian</span><strong><span id="timer-label">20</span>s</strong></div>
+          </div>
+          <article class="question-card">
+            <div class="q-label" id="topic-label">HOSPITAL · CARDINALITY</div>
+            <h2 id="question-text" tabindex="-1"></h2>
+            <figure class="question-figure" id="question-figure" hidden>
+              <img id="question-image" alt="">
+              <figcaption id="question-image-caption">Figure from source PDF</figcaption>
+            </figure>
+            <div class="answers" id="answers" role="group" aria-label="Chọn một đáp án"></div>
+            <div class="feedback" id="feedback" aria-live="polite">
+              <div class="feedback-icon" id="feedback-icon">✓</div>
+              <div><strong id="feedback-title"></strong><p id="feedback-text"></p></div>
+            </div>
+            <div class="quiz-bottom">
+              <span class="key-hint">Mẹo: phím 1–5 để chọn · Enter để tiếp tục</span>
+              <button class="next-btn" id="next-btn" disabled>Chọn đáp án</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="screen" id="result-screen" aria-label="Kết quả quiz">
+        <div class="result-card">
+          <div class="result-top">
+            <div class="trophy" id="trophy">🏆</div>
+            <div class="eyebrow">THỬ THÁCH HOÀN TẤT</div>
+            <h2 id="result-title">Làm tốt lắm!</h2>
+            <p id="result-caption"></p>
+          </div>
+          <div class="result-stats">
+            <div class="result-stat"><b id="final-score">0</b><span>điểm tích lũy</span></div>
+            <div class="result-stat"><b id="final-accuracy">0%</b><span>trả lời đúng</span></div>
+            <div class="result-stat"><b id="final-streak">0</b><span>chuỗi đúng dài nhất</span></div>
+          </div>
+          <div class="review-head"><h3>📚 Ôn tập câu trả lời</h3><span id="review-caption"></span></div>
+          <div class="review-list" id="review-list"></div>
+          <div class="result-actions"><button class="primary-btn" id="replay-btn">Chơi lại từ đầu ↻</button></div>
+          <p class="source-note">30 câu ERD tự biên soạn có đáp án. Thêm toàn bộ 204 câu trắc nghiệm tiếng Anh từ tài liệu luyện tập; PDF gốc không có đáp án nên các câu này được giữ nguyên lựa chọn và không tự chấm.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="foot">DBS QUEST · TỰ LUYỆN ERD</footer>
+  </div>
+
+  <script src="./question-bank.js"></script>
+  <script src="./question-bank-2021.js"></script>
+  <script src="./question-bank-sql-en.js"></script>
+  <script>
+    const featuredQuestions = [
+      {
+        topic: "HOSPITAL · IDENTIFIER",
+        question: "Thuộc tính nào được dùng làm mã định danh cho thực thể PHYSICIAN trong tình huống bệnh viện?",
+        options: ["Specialty", "Physician ID", "Patient ID", "Treatment Detail"],
+        answer: 1,
+        explain: "Quy tắc nêu Physician ID là mã định danh của PHYSICIAN; Specialty là thuộc tính mô tả."
+      },
+      {
+        topic: "HOSPITAL · CARDINALITY",
+        question: "Một bệnh nhân đã được nhập viện phải có bao nhiêu bác sĩ tiếp nhận?",
+        options: ["Không cần bác sĩ tiếp nhận", "Chính xác một bác sĩ", "Ít nhất hai bác sĩ", "Tùy ý, có thể nhiều bác sĩ"],
+        answer: 1,
+        explain: "Mỗi PATIENT đã nhập viện gắn với chính xác một admitting physician."
+      },
+      {
+        topic: "HOSPITAL · CARDINALITY",
+        question: "Một bác sĩ có thể tiếp nhận số bệnh nhân nào theo mô tả?",
+        options: ["Bắt buộc đúng một bệnh nhân", "Từ một đến nhiều bệnh nhân", "Từ không đến nhiều bệnh nhân", "Tối đa hai bệnh nhân"],
+        answer: 2,
+        explain: "Bác sĩ có thể không tiếp nhận bệnh nhân nào, hoặc tiếp nhận bất kỳ số lượng bệnh nhân nào."
+      },
+      {
+        topic: "HOSPITAL · TREATMENT",
+        question: "Sau khi nhập viện, mỗi bệnh nhân phải được điều trị bởi bao nhiêu bác sĩ trở lên?",
+        options: ["Không bác sĩ nào", "Ít nhất một bác sĩ", "Chính xác hai bác sĩ", "Chính xác một bác sĩ"],
+        answer: 1,
+        explain: "Quy tắc điều trị yêu cầu bệnh nhân đã nhập viện được ít nhất một physician điều trị."
+      },
+      {
+        topic: "HOSPITAL · TREATMENT",
+        question: "Một bác sĩ có thể điều trị số bệnh nhân nào?",
+        options: ["Bắt buộc ít nhất một", "Chính xác một", "Từ không đến nhiều", "Tối đa một"],
+        answer: 2,
+        explain: "Bác sĩ có thể điều trị nhiều bệnh nhân hoặc không điều trị bệnh nhân nào."
+      },
+      {
+        topic: "HOSPITAL · ATTRIBUTES",
+        question: "Bộ thuộc tính nào được nêu cho Treatment Detail?",
+        options: ["Ngày, giờ và kết quả", "Mã thuốc, liều lượng và giá", "Tên khoa, số phòng và phí", "Tên bệnh nhân và ngày sinh"],
+        answer: 0,
+        explain: "Treatment Detail gồm Date, Time và Results. Đây là thông tin phát sinh khi physician điều trị patient."
+      },
+      {
+        topic: "HOSPITAL · ERD DESIGN",
+        question: "Trong ERD, Treatment Detail phù hợp nhất với phần nào của mô hình?",
+        options: ["Thuộc tính của quan hệ điều trị giữa PHYSICIAN và PATIENT", "Mã định danh của PATIENT", "Thuộc tính của HOSPITAL duy nhất", "Một kiểu quan hệ giữa PUBLISHER và BOOK"],
+        answer: 0,
+        explain: "Chi tiết điều trị mô tả lần điều trị giữa một physician và một patient; Date, Time và Results gắn với quan hệ đó."
+      },
+      {
+        topic: "HOSPITAL · ERD DESIGN",
+        question: "Chỉ dựa trên tình huống một bệnh viện được mô tả, có nhất thiết tạo thực thể HOSPITAL không?",
+        options: ["Có, mọi ERD đều phải có HOSPITAL", "Không; đề không yêu cầu theo dõi nhiều bệnh viện hay thuộc tính của bệnh viện", "Có, vì Patient ID là mã bệnh viện", "Không, vì PATIENT không phải thực thể"],
+        answer: 1,
+        explain: "Bối cảnh chỉ nói về một hospital và không nêu dữ liệu cần lưu cho nhiều bệnh viện, nên có thể không cần một entity type HOSPITAL."
+      },
+      {
+        topic: "PUBLISHER · IDENTIFIER",
+        question: "Mỗi publisher được xác định duy nhất bằng thuộc tính nào trong đề?",
+        options: ["Telephone number", "Mailing address", "Publisher name", "Book title"],
+        answer: 2,
+        explain: "Tên publisher là duy nhất; địa chỉ gửi thư và số điện thoại là thuộc tính mô tả."
+      },
+      {
+        topic: "PUBLISHER · CARDINALITY",
+        question: "Cardinality giữa PUBLISHER và BOOK theo mô tả là gì?",
+        options: ["Publisher có 0..N sách; mỗi sách có 0..N publisher", "Publisher có 1..N sách; mỗi sách có đúng 1 publisher", "Publisher có đúng 1 sách; mỗi sách có 1..N publisher", "Publisher và sách là quan hệ 1:1"],
+        answer: 1,
+        explain: "Mỗi publisher phát hành một hoặc nhiều sách; mỗi book được phát hành bởi đúng một publisher."
+      },
+      {
+        topic: "PUBLISHER · IDENTIFIER",
+        question: "Thuộc tính định danh của BOOK là gì?",
+        options: ["Title", "Price", "ISBN", "Number of pages"],
+        answer: 2,
+        explain: "Book được nhận diện bởi ISBN; title, price và number of pages là các thuộc tính khác."
+      },
+      {
+        topic: "PUBLISHER · RELATIONSHIP",
+        question: "Quan hệ viết giữa AUTHOR và BOOK có cardinality nào?",
+        options: ["1:1", "1:N chỉ từ AUTHOR đến BOOK", "M:N; mỗi tác giả và mỗi sách đều có ít nhất một phía tham gia", "Không có quan hệ giữa hai thực thể"],
+        answer: 2,
+        explain: "Mỗi book có một hoặc nhiều authors, và mỗi author viết một hoặc nhiều books: quan hệ nhiều-nhiều với mức tham gia tối thiểu là 1 ở cả hai phía."
+      },
+      {
+        topic: "PUBLISHER · RELATIONSHIP ATTRIBUTE",
+        question: "Royalty rate thay đổi theo từng cặp tác giả–sách. Nên gắn thuộc tính này ở đâu?",
+        options: ["Chỉ trên AUTHOR", "Chỉ trên BOOK", "Trên quan hệ AUTHOR–BOOK", "Trên PUBLISHER"],
+        answer: 2,
+        explain: "Royalty rate được xác định cho từng cặp author và book, nên thuộc tính này thuộc quan hệ M:N AUTHOR–BOOK."
+      },
+      {
+        topic: "PUBLISHER · CHECKS",
+        question: "Mỗi royalty check được nhận diện bằng thuộc tính nào?",
+        options: ["Author name", "Check number", "Book title", "Royalty rate"],
+        answer: 1,
+        explain: "Check number định danh mỗi check; đề còn yêu cầu lưu ngày và số tiền của check."
+      },
+      {
+        topic: "PUBLISHER · CHECKS",
+        question: "Ngoài check number, thông tin nào cần lưu cho mỗi royalty check?",
+        options: ["Ngày và số tiền", "Địa chỉ publisher và số trang", "ISBN và giá sách", "Specialty và kết quả điều trị"],
+        answer: 0,
+        explain: "Mỗi check cần lưu date và amount. Đề nói tác giả nhận check riêng cho từng cuốn sách mình viết."
+      },
+      {
+        topic: "DBMS · FUNDAMENTALS",
+        question: "DBMS thường đóng vai trò trung gian giữa hai thành phần nào?",
+        options: ["Người dùng và hệ điều hành", "Bảng và báo cáo", "SQL và phần cứng", "Ứng dụng cơ sở dữ liệu và cơ sở dữ liệu"],
+        answer: 3,
+        explain: "Ứng dụng gửi yêu cầu qua DBMS; DBMS quản lý việc truy cập cơ sở dữ liệu."
+      },
+      {
+        topic: "SQL · FUNDAMENTALS",
+        question: "SQL là viết tắt của cụm từ nào?",
+        options: ["Structured Query Language", "Sequential Query Language", "Structured Question Logic", "System Query Link"],
+        answer: 0,
+        explain: "SQL là Structured Query Language, ngôn ngữ truy vấn có cấu trúc."
+      },
+      {
+        topic: "DATABASE · METADATA",
+        question: "Một cơ sở dữ liệu được gọi là tự mô tả vì nó lưu trữ điều gì bên cạnh dữ liệu?",
+        options: ["Mã nguồn của mọi ứng dụng", "Metadata mô tả cấu trúc dữ liệu", "Bản sao của hệ điều hành", "Chỉ các báo cáo đã in"],
+        answer: 1,
+        explain: "Metadata chứa thông tin về cấu trúc và ý nghĩa dữ liệu, giúp mô tả chính cơ sở dữ liệu."
+      },
+      {
+        topic: "RELATIONAL · KEYS",
+        question: "Một cột được chọn làm khóa chính cần đáp ứng điều kiện nào?",
+        options: ["Cho phép giá trị NULL", "Chỉ chứa văn bản", "Không được nhận giá trị NULL", "Phải trùng với khóa ngoại"],
+        answer: 2,
+        explain: "Khóa chính phải xác định được từng hàng, vì vậy giá trị khóa chính không được NULL."
+      },
+      {
+        topic: "RELATIONAL · CONSTRAINTS",
+        question: "Ràng buộc nào phù hợp để giới hạn một cột chỉ nhận giá trị trong một tập cho trước?",
+        options: ["Ràng buộc tham chiếu", "Ràng buộc miền giá trị (domain)", "Ràng buộc khóa ngoại", "Ràng buộc thứ tự hàng"],
+        answer: 1,
+        explain: "Domain constraint giới hạn các giá trị hợp lệ của thuộc tính, chẳng hạn chỉ nhận một số trạng thái cho phép."
+      },
+      {
+        topic: "RELATIONAL · FOREIGN KEYS",
+        question: "Trong quan hệ 1:N, khóa ngoại thường được đặt ở đâu?",
+        options: ["Bảng phía N, tức phía con", "Bảng phía 1, tức phía cha", "Một bảng không liên quan", "Chỉ trong bảng trung gian cho mọi trường hợp"],
+        answer: 0,
+        explain: "Mỗi hàng phía N tham chiếu đến một hàng phía 1, nên khóa ngoại thường nằm trong bảng phía N."
+      },
+      {
+        topic: "RELATIONAL · KEYS",
+        question: "Điều nào sau đây KHÔNG phải đặc điểm thường dùng của surrogate key?",
+        options: ["Có thể ngắn gọn", "Thường có giá trị ổn định", "Có ý nghĩa nghiệp vụ rõ ràng với người dùng", "Thường là giá trị số"],
+        answer: 2,
+        explain: "Surrogate key là mã thay thế do hệ thống tạo; thông thường nó không mang ý nghĩa nghiệp vụ cho người dùng."
+      },
+      {
+        topic: "RELATIONAL · TABLES",
+        question: "Trong mô hình quan hệ, thuật ngữ nào đồng nghĩa gần nhất với ‘bảng’?",
+        options: ["Tuple", "Relation", "Attribute", "Domain"],
+        answer: 1,
+        explain: "Một bảng trong mô hình quan hệ được gọi là relation; hàng là tuple và cột là attribute."
+      },
+      {
+        topic: "RELATIONAL · KEYS",
+        question: "Khóa chính của một bảng được chọn từ nhóm khóa nào?",
+        options: ["Khóa ngoại", "Các thuộc tính không khóa", "Các determinant bất kỳ", "Các khóa ứng viên"],
+        answer: 3,
+        explain: "Candidate key là khóa tối thiểu có thể nhận diện duy nhất hàng; một khóa ứng viên được chọn làm primary key."
+      },
+      {
+        topic: "RELATIONAL · KEYS",
+        question: "Một hoặc nhiều thuộc tính kết hợp để nhận diện duy nhất một hàng được gọi là gì?",
+        options: ["Khóa (key)", "Tuple", "Relation", "Ràng buộc miền"],
+        answer: 0,
+        explain: "Key có thể gồm một hoặc nhiều thuộc tính và dùng để nhận diện duy nhất mỗi hàng."
+      },
+      {
+        topic: "RELATIONAL · FOREIGN KEYS",
+        question: "Trong cơ sở dữ liệu quan hệ, các bảng thường được liên kết với nhau bằng cách nào?",
+        options: ["Đặt tên bảng giống nhau", "Sắp xếp các hàng theo thứ tự", "Dùng khóa ngoại tham chiếu khóa ở bảng khác", "Lặp lại toàn bộ dữ liệu giữa hai bảng"],
+        answer: 2,
+        explain: "Khóa ngoại tham chiếu khóa của bảng khác để biểu diễn và duy trì quan hệ giữa các bảng."
+      },
+      {
+        topic: "SQL · SELECT",
+        question: "Trong câu lệnh SELECT, ký hiệu * thường có nghĩa là gì?",
+        options: ["Trả về mọi cột của bảng được truy vấn", "Chỉ trả về khóa chính", "Xóa các hàng trùng lặp", "Sắp xếp kết quả giảm dần"],
+        answer: 0,
+        explain: "SELECT * yêu cầu lấy tất cả các cột trong phạm vi truy vấn."
+      },
+      {
+        topic: "SQL · SELECT",
+        question: "Thứ tự cơ bản đúng của các mệnh đề trong một truy vấn SELECT là gì?",
+        options: ["FROM, SELECT, WHERE", "WHERE, SELECT, FROM", "SELECT, FROM, WHERE", "SELECT, WHERE, FROM"],
+        answer: 2,
+        explain: "Cấu trúc cơ bản viết theo thứ tự SELECT, FROM, rồi WHERE nếu cần lọc hàng."
+      },
+      {
+        topic: "SQL · FUNDAMENTALS",
+        question: "Lệnh SQL nào dùng để đọc hoặc truy vấn dữ liệu từ bảng?",
+        options: ["READ", "SELECT", "FETCH TABLE", "DISPLAY"],
+        answer: 1,
+        explain: "SELECT là câu lệnh truy vấn dữ liệu trong SQL."
+      },
+      {
+        topic: "SQL · CONSTRAINTS",
+        question: "Ràng buộc nào thường dùng để kiểm tra giá trị cột thỏa một điều kiện?",
+        options: ["LIMIT", "VALUE", "ORDER BY", "CHECK"],
+        answer: 3,
+        explain: "CHECK áp đặt điều kiện lên giá trị, ví dụ số lượng phải lớn hơn hoặc bằng 0."
+      }
+    ];
+
+    const questions = featuredQuestions.concat(window.sourceQuestions || []);
+    document.getElementById('total-question-count').textContent = questions.length;
+    document.getElementById('question-count').textContent = `Câu 1 / ${questions.length}`;
+    const screens = [...document.querySelectorAll('.screen')];
+    const startBtn = document.getElementById('start-btn');
+    const replayBtn = document.getElementById('replay-btn');
+    const answersEl = document.getElementById('answers');
+    const questionEl = document.getElementById('question-text');
+    const feedbackEl = document.getElementById('feedback');
+    const nextBtn = document.getElementById('next-btn');
+    const timerChip = document.getElementById('timer-chip');
+    let current = 0, score = 0, streak = 0, bestStreak = 0, correctCount = 0;
+    let timeLeft = 20, timer = null, locked = false;
+    const scoredQuestionCount = questions.filter(q => Number.isInteger(q.answer)).length;
+    const chosen = [];
+
+    function showScreen(id) {
+      screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function startQuiz() {
+      clearInterval(timer);
+      current = 0; score = 0; streak = 0; bestStreak = 0; correctCount = 0; chosen.length = 0;
+      document.getElementById('score-label').textContent = '0';
+      showScreen('quiz-screen');
+      renderQuestion();
+    }
+    function renderQuestion() {
+      clearInterval(timer);
+      locked = false;
+      timeLeft = 20;
+      const q = questions[current];
+      document.getElementById('question-count').textContent = `Câu ${current + 1} / ${questions.length}`;
+      document.getElementById('streak-label').textContent = `✦ Chuỗi đúng: ${streak}`;
+      document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+      document.getElementById('topic-label').textContent = q.topic;
+      questionEl.textContent = q.question;
+      const figure = document.getElementById('question-figure');
+      const figureImage = document.getElementById('question-image');
+      if (q.image) {
+        figureImage.src = q.image;
+        figureImage.alt = q.imageAlt || 'Figure from the source PDF';
+        figure.hidden = false;
+      } else {
+        figure.hidden = true;
+        figureImage.removeAttribute('src');
+        figureImage.alt = '';
+      }
+      document.getElementById('timer-label').textContent = timeLeft;
+      timerChip.classList.remove('warning');
+      feedbackEl.className = 'feedback';
+      nextBtn.disabled = true;
+      nextBtn.textContent = 'Chọn đáp án';
+      answersEl.replaceChildren();
+      q.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.className = 'answer';
+        button.type = 'button';
+        button.setAttribute('aria-label', `Đáp án ${index + 1}: ${option}`);
+        const letter = document.createElement('span');
+        letter.className = 'letter';
+        letter.textContent = String.fromCharCode(65 + index);
+        const text = document.createElement('span');
+        text.className = 'answer-text';
+        text.textContent = option;
+        button.append(letter, text);
+        button.addEventListener('click', () => selectAnswer(index));
+        answersEl.append(button);
+      });
+      questionEl.focus({ preventScroll: true });
+      timer = setInterval(() => {
+        timeLeft -= 1;
+        document.getElementById('timer-label').textContent = timeLeft;
+        if (timeLeft <= 5) timerChip.classList.add('warning');
+        if (timeLeft <= 0) selectAnswer(-1);
+      }, 1000);
+    }
+    function selectAnswer(index) {
+      if (locked) return;
+      locked = true;
+      clearInterval(timer);
+      const q = questions[current];
+      const isScored = Number.isInteger(q.answer);
+      const isCorrect = isScored && index === q.answer;
+      chosen[current] = index;
+      const buttons = [...answersEl.querySelectorAll('.answer')];
+      buttons.forEach((button, i) => {
+        button.disabled = true;
+        if (isScored && i === q.answer) button.classList.add('correct');
+        else if (i === index && isScored) button.classList.add('incorrect');
+        else if (i === index) button.classList.add('selected');
+        else if (isScored) button.classList.add('dim');
+      });
+      if (!isScored) {
+        document.getElementById('feedback-icon').textContent = '📖';
+        document.getElementById('feedback-title').textContent = 'Đã ghi nhận · PDF không có đáp án';
+        document.getElementById('feedback-text').textContent = 'Lựa chọn của bạn đã được lưu để ôn tập. Tài liệu gốc không kèm đáp án cho câu này nên hệ thống không tự chấm.';
+        feedbackEl.className = 'feedback show neutral';
+      } else if (isCorrect) {
+        correctCount += 1;
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+        score += 800 + Math.max(0, timeLeft) * 10 + Math.min(streak - 1, 5) * 40;
+        document.getElementById('feedback-icon').textContent = '✨';
+        document.getElementById('feedback-title').textContent = 'Chính xác!';
+        feedbackEl.className = 'feedback show good';
+        document.getElementById('feedback-text').textContent = q.explain;
+      } else {
+        streak = 0;
+        document.getElementById('feedback-icon').textContent = index === -1 ? '⏱️' : '💡';
+        document.getElementById('feedback-title').textContent = index === -1 ? 'Hết giờ mất rồi!' : 'Chưa đúng lần này';
+        feedbackEl.className = 'feedback show bad';
+        document.getElementById('feedback-text').textContent = q.explain;
+      }
+      document.getElementById('score-label').textContent = score.toLocaleString('vi-VN');
+      document.getElementById('streak-label').textContent = '✦ Chuỗi đúng: ' + streak;
+      nextBtn.disabled = false;
+      nextBtn.textContent = current === questions.length - 1 ? 'Xem kết quả →' : 'Câu tiếp theo →';
+    }
+    function nextQuestion() {
+      if (!locked) return;
+      if (current < questions.length - 1) {
+        current += 1;
+        renderQuestion();
+      } else showResults();
+    }
+    function showResults() {
+      clearInterval(timer);
+      document.getElementById('progress-fill').style.width = '100%';
+      const accuracy = Math.round((correctCount / scoredQuestionCount) * 100);
+      const ungradedAnswered = questions.reduce((sum, q, i) => sum + (q.answer == null && chosen[i] != null && chosen[i] >= 0 ? 1 : 0), 0);
+      document.getElementById('final-score').textContent = score.toLocaleString('vi-VN');
+      document.getElementById('final-accuracy').textContent = accuracy + '%';
+      document.getElementById('final-accuracy').nextElementSibling.textContent = 'đúng trong ' + scoredQuestionCount + ' câu có đáp án';
+      document.getElementById('final-streak').textContent = bestStreak;
+      document.getElementById('review-caption').textContent = correctCount + '/' + scoredQuestionCount + ' câu được chấm đúng · ' + ungradedAnswered + '/' + (questions.length - scoredQuestionCount) + ' câu PDF đã làm, không chấm';
+      document.getElementById('result-title').textContent = accuracy === 100 ? 'Quá đỉnh!' : accuracy >= 70 ? 'Làm tốt lắm!' : accuracy >= 40 ? 'Đang lên trình!' : 'Thử thêm một lượt nhé!';
+      document.getElementById('result-caption').textContent = 'Bạn đã hoàn thành ' + questions.length + ' câu: ' + scoredQuestionCount + ' câu có đáp án để chấm điểm và ' + (questions.length - scoredQuestionCount) + ' câu gốc được lưu để tự ôn tập.';
+      document.getElementById('trophy').textContent = accuracy >= 70 ? '🏆' : accuracy >= 40 ? '🚀' : '🧠';
+      const list = document.getElementById('review-list');
+      list.replaceChildren();
+      questions.forEach((q, i) => {
+        const item = document.createElement('div');
+        item.className = 'review-item';
+        const title = document.createElement('div');
+        title.className = 'review-q';
+        title.textContent = (i + 1) + '. ' + q.question;
+        const result = document.createElement('div');
+        result.className = 'review-a';
+        const selected = chosen[i] == null || chosen[i] < 0 ? 'Hết giờ / chưa chọn' : q.options[chosen[i]];
+        if (q.answer == null) {
+          result.innerHTML = 'Câu gốc PDF · đáp án không có trong tài liệu<br>Bạn chọn: ' + escapeHtml(selected);
+        } else {
+          const correctText = q.options[q.answer];
+          result.innerHTML = 'Đáp án đúng: <b>' + escapeHtml(correctText) + '</b><br>Bạn chọn: ' + escapeHtml(selected) + '<br>' + escapeHtml(q.explain);
+        }
+        item.append(title, result);
+        list.append(item);
+      });
+      showScreen('result-screen');
+    }
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    }
+
+    startBtn.addEventListener('click', startQuiz);
+    replayBtn.addEventListener('click', startQuiz);
+    nextBtn.addEventListener('click', nextQuestion);
+    document.addEventListener('keydown', event => {
+      if (!document.getElementById('quiz-screen').classList.contains('active')) return;
+      if (/^[1-5]$/.test(event.key) && !locked) {
+        const index = Number(event.key) - 1;
+        if (questions[current].options[index]) selectAnswer(index);
+      } else if (event.key === 'Enter' && locked) nextQuestion();
+    });
+  </script>
+</body>
+</html>
