@@ -490,6 +490,16 @@
     let timeLeft = 20, timer = null, locked = false;
     const scoredQuestionCount = questions.filter(q => Number.isInteger(q.answer)).length;
     const chosen = [];
+    let quizQuestions = [];
+
+    function shuffleQuestions(items) {
+      const shuffled = items.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
 
     function showScreen(id) {
       screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
@@ -498,6 +508,7 @@
     function startQuiz() {
       clearInterval(timer);
       current = 0; score = 0; streak = 0; bestStreak = 0; correctCount = 0; chosen.length = 0;
+      quizQuestions = shuffleQuestions(questions);
       document.getElementById('score-label').textContent = '0';
       showScreen('quiz-screen');
       renderQuestion();
@@ -506,7 +517,7 @@
       clearInterval(timer);
       locked = false;
       timeLeft = 20;
-      const q = questions[current];
+      const q = quizQuestions[current];
       document.getElementById('question-count').textContent = `Câu ${current + 1} / ${questions.length}`;
       document.getElementById('streak-label').textContent = `✦ Chuỗi đúng: ${streak}`;
       document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
@@ -556,7 +567,7 @@
       if (locked) return;
       locked = true;
       clearInterval(timer);
-      const q = questions[current];
+      const q = quizQuestions[current];
       const isScored = Number.isInteger(q.answer);
       const isCorrect = isScored && index === q.answer;
       chosen[current] = index;
@@ -605,7 +616,7 @@
       clearInterval(timer);
       document.getElementById('progress-fill').style.width = '100%';
       const accuracy = Math.round((correctCount / scoredQuestionCount) * 100);
-      const ungradedAnswered = questions.reduce((sum, q, i) => sum + (q.answer == null && chosen[i] != null && chosen[i] >= 0 ? 1 : 0), 0);
+      const ungradedAnswered = quizQuestions.reduce((sum, q, i) => sum + (q.answer == null && chosen[i] != null && chosen[i] >= 0 ? 1 : 0), 0);
       document.getElementById('final-score').textContent = score.toLocaleString('vi-VN');
       document.getElementById('final-accuracy').textContent = accuracy + '%';
       document.getElementById('final-accuracy').nextElementSibling.textContent = 'đúng trong ' + scoredQuestionCount + ' câu có đáp án';
@@ -616,7 +627,7 @@
       document.getElementById('trophy').textContent = accuracy >= 70 ? '🏆' : accuracy >= 40 ? '🚀' : '🧠';
       const list = document.getElementById('review-list');
       list.replaceChildren();
-      questions.forEach((q, i) => {
+      quizQuestions.forEach((q, i) => {
         const item = document.createElement('div');
         item.className = 'review-item';
         const title = document.createElement('div');
@@ -647,7 +658,7 @@
       if (!document.getElementById('quiz-screen').classList.contains('active')) return;
       if (/^[1-5]$/.test(event.key) && !locked) {
         const index = Number(event.key) - 1;
-        if (questions[current].options[index]) selectAnswer(index);
+        if (quizQuestions[current].options[index]) selectAnswer(index);
       } else if (event.key === 'Enter' && locked) nextQuestion();
     });
   </script>
